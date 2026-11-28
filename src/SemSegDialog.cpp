@@ -179,6 +179,18 @@ SemSegDialog::SemSegDialog(const QString& defaultModelPath, const ccPointCloud* 
 	m_divergenceNote->setStyleSheet(QStringLiteral("color: #b36b00;"));
 	m_divergenceNote->setWordWrap(true);
 
+	// restore previous settings
+	{
+		QSettings settings;
+		settings.beginGroup("qSemSeg");
+		QString path = settings.value("lastModelPath").toString();
+		if (!path.isEmpty())
+		{
+			m_modelEdit->setText(path);
+		}
+		settings.endGroup();
+	}
+
 	// diverging from the model defaults is an inline note (never an error:
 	// the user decides), the same at run time
 	connect(m_voxelSizeSpin, &QDoubleSpinBox::valueChanged, this, [this](double)
@@ -262,10 +274,20 @@ SemSegDialog::SemSegDialog(const QString& defaultModelPath, const ccPointCloud* 
 void SemSegDialog::browseModel()
 {
 	const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("Select ONNX model"), m_modelEdit->text(), QStringLiteral("ONNX models (*.onnx)"));
-	if (!path.isEmpty())
+	if (path.isEmpty())
 	{
-		m_modelEdit->setText(path);
-		refreshFromModel();
+		return;
+	}
+
+	m_modelEdit->setText(path);
+	refreshFromModel();
+
+	// save the path for the next invocation (the user may have browsed to another folder)
+	{
+		QSettings settings;
+		settings.beginGroup("qSemSeg");
+		settings.setValue("lastModelPath", path);
+		settings.endGroup();
 	}
 }
 
