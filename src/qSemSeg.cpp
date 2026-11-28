@@ -1234,7 +1234,31 @@ void qSemSeg::doAction()
 					// and the first classes' colors go missing from the bar.
 					// The label SF carries no NaN values, so disabling the
 					// grey has no other effect.
-					if (ccColorScale::Shared scale = OutputMapper::CreateClassColorScale(*labelMap, spec.numClasses))
+					ccColorScale::Shared scale;
+
+					// first, look if we have already generated the color scale for this label map (the same model run on multiple clouds)
+					static std::map<LabelMap::Shared, ccColorScale::Shared> s_labelMapToScale;
+					for (const auto& [map, mapScale] : s_labelMapToScale)
+					{
+						if (*map == *labelMap)
+						{
+							scale = mapScale;
+							break;
+						}
+					}
+
+					if (!scale)
+					{
+						scale = OutputMapper::CreateClassColorScale(*labelMap, spec.numClasses);
+						if (scale)
+						{
+							QString scaleName = QStringLiteral("%1 scale (%2 classes)").arg(spec.modelName).arg(spec.numClasses);
+							scale->setName(scaleName);
+							s_labelMapToScale.insert({labelMap, scale});
+						}
+					}
+
+					if (scale)
 					{
 						sf->showNaNValuesInGrey(false);
 						sf->setColorScale(scale);
