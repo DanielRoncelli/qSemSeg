@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -14,8 +16,6 @@
 // #          COPYRIGHT: Daniel Roncelli                                    #
 // #                                                                        #
 // ##########################################################################
-
-#pragma once
 
 #include "ccStdPluginInterface.h"
 

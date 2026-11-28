@@ -535,7 +535,9 @@ static void testPointToLabelMapping()
 	// argmax per subsampled point -> labels, then projected to the original
 	// cloud through proj_inds
 	std::vector<float> testProbs = {
-	    0.1f, 0.8f, 0.1f, // sub 0 -> class 1
+	    0.1f,
+	    0.8f,
+	    0.1f, // sub 0 -> class 1
 	    0.9f,
 	    0.05f,
 	    0.05f, // sub 1 -> class 0
@@ -562,26 +564,26 @@ static void testPointToLabelMapping()
 	ModelSpec spec;
 	spec.numClasses  = 9;
 	spec.labelValues = {1, 2, 3, 4, 5, 6, 7, 8, 9};
-	std::string    warning;
-	const LabelMap labelMap = buildLabelMap(spec, &warning);
+	std::string warning;
+	const auto  labelMap = OutputMapper::BuildLabelMap(spec, &warning);
 	CHECK(warning.empty(), "no warning when the manifest carries a full label table");
-	const std::vector<int> mapped = mapClassIndicesToLabels(labels, labelMap);
+	const std::vector<int> mapped = OutputMapper::MapClassIndicesToLabels(labels, *labelMap);
 	CHECK(mapped.size() == 3 && mapped[0] == 2 && mapped[1] == 1 && mapped[2] == 3,
 	      "class indices map to dataset labels (class c -> label c+1)");
 
 	// identity fallback warns
 	spec.labelValues.clear();
-	const LabelMap identity = buildLabelMap(spec, &warning);
-	CHECK(identity.identity && warning.find("labels.values") != std::string::npos,
+	const auto identity = OutputMapper::BuildLabelMap(spec, &warning);
+	CHECK(identity->identity && warning.find("labels.values") != std::string::npos,
 	      "missing label table falls back to raw class indices with a warning");
-	const std::vector<int> raw = mapClassIndicesToLabels(labels, identity);
+	const std::vector<int> raw = OutputMapper::MapClassIndicesToLabels(labels, *identity);
 	CHECK(raw == labels, "identity mapping keeps the raw class indices");
 
 	// out-of-range class index fails loudly instead of corrupting the output
 	bool threw = false;
 	try
 	{
-		mapClassIndicesToLabels({0, 9}, labelMap);
+		OutputMapper::MapClassIndicesToLabels({0, 9}, *labelMap);
 	}
 	catch (const std::exception&)
 	{
@@ -619,7 +621,7 @@ static void testClassColorScaleLegend()
 	                   "car",
 	                   "natural-vegetation"};
 
-	ccColorScale::Shared scale = classColorScale(labelMap, 9);
+	ccColorScale::Shared scale = OutputMapper::CreateClassColorScale(labelMap, 9);
 	CHECK(scale != nullptr, "named color scale: built for a fully named label table");
 	CHECK(scale->customLabels().size() == 9, "named color scale: one tick per class");
 	CHECK(scale->customLabels().begin()->value == 1.0, "named color scale: the first tick is class 0's dataset label");
@@ -638,7 +640,7 @@ static void testClassColorScaleLegend()
 	{
 		for (int k = 0; k < 16; ++k)
 		{
-			if (sameColor(c, paletteColor(k)))
+			if (sameColor(c, OutputMapper::GetPaletteColor(k)))
 			{
 				return k;
 			}
@@ -763,7 +765,7 @@ static void testClassColorScaleLegend()
 	                               "pedestrian",
 	                               "car",
 	                               "natural-vegetation"};
-	ccColorScale::Shared scale2 = classColorScale(unnamedFirst, 9);
+	ccColorScale::Shared scale2 = OutputMapper::CreateClassColorScale(unnamedFirst, 9);
 	CHECK(scale2 != nullptr, "unnamed first class: the scale is still built (8 named classes remain)");
 	CHECK(scale2->customLabels().size() == 9, "unnamed first class: the text-less first tick keeps the span complete");
 	CHECK(scale2->customLabels().begin()->value == 1.0, "unnamed first class: the span still starts at class 0's dataset label");
@@ -772,7 +774,7 @@ static void testClassColorScaleLegend()
 	// no names at all: the default numeric ramp is kept
 	LabelMap noNames;
 	noNames.values = labelMap.values;
-	CHECK(classColorScale(noNames, 9) == nullptr, "no class names: the default numeric ramp is kept");
+	CHECK(OutputMapper::CreateClassColorScale(noNames, 9) == nullptr, "no class names: the default numeric ramp is kept");
 
 	// duplicate dataset label values keep the first class's color at the
 	// front of the ramp (no NaN texel: regression for the zero-width
@@ -780,7 +782,7 @@ static void testClassColorScaleLegend()
 	LabelMap dupLabels;
 	dupLabels.values            = {1, 2, 2, 4};
 	dupLabels.names             = {"a", "b", "c", "d"};
-	ccColorScale::Shared scale3 = classColorScale(dupLabels, 4);
+	ccColorScale::Shared scale3 = OutputMapper::CreateClassColorScale(dupLabels, 4);
 	CHECK(scale3 != nullptr, "duplicate label values: the scale is still built");
 	CHECK(bandIndexOf(scale3, *scale3->getColorByRelativePos(0.0)) == 0, "duplicate label values: the first ramp texel is class 0's color (no NaN texel)");
 }
@@ -1977,7 +1979,7 @@ static void testValidationReportSession(const std::string& ortPath, const std::s
 	QString         specWarning;
 	const ModelSpec spec                 = loadModelSpec(QString::fromStdString(modelPath), &specWarning);
 	const bool      needsColorsIntensity = (spec.featureMode == "irgb" || spec.featureMode == "i_rgb"
-                                       || spec.featureMode == "intensity_rgb" || spec.featureMode == "rgb_i");
+	                                        || spec.featureMode == "intensity_rgb" || spec.featureMode == "rgb_i");
 
 	// happy path: a cloud WITH colors and intensity satisfies the model; the
 	// report creates a CPU session and validates the manifest against the

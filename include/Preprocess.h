@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -15,14 +17,14 @@
 // #                                                                        #
 // ##########################################################################
 
-#pragma once
-
 #include "ModelSpec.h"
 
 // nanoflann (vendored in CCCoreLib, include path exported by the nanoflann::nanoflann target)
+#include <nanoflann.hpp>
+
+// System
 #include <cstdint>
 #include <memory>
-#include <nanoflann.hpp>
 #include <random>
 #include <vector>
 

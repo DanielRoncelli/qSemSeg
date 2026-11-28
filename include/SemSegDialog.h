@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -15,10 +17,11 @@
 // #                                                                        #
 // ##########################################################################
 
-#pragma once
-
+// Qt
 #include <QDialog>
 #include <QString>
+
+// System
 #include <string>
 #include <vector>
 

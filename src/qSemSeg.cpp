@@ -30,6 +30,7 @@
 
 // qCC_db
 #include <ccColorScale.h>
+#include <ccColorScalesManager.h>
 #include <ccColorTypes.h>
 #include <ccHObjectCaster.h>
 #include <ccPointCloud.h>
@@ -53,6 +54,8 @@
 #include <QStringList>
 #include <QTimer>
 #include <QtConcurrent/QtConcurrentRun>
+
+// System
 #include <algorithm>
 #include <atomic>
 #include <limits>
@@ -674,7 +677,7 @@ void qSemSeg::doAction()
 			// raw indices would collide with the ignored 'unclassified' label 0).
 			// Built once per run: it depends only on the spec, not on the cloud.
 			std::string labelMapWarning;
-			LabelMap    labelMap = buildLabelMap(spec, &labelMapWarning);
+			LabelMap::Shared labelMap = OutputMapper::BuildLabelMap(spec, &labelMapWarning);
 			if (!labelMapWarning.empty())
 			{
 				dispToConsole(QString::fromStdString(labelMapWarning), ccMainAppInterface::WRN_CONSOLE_MESSAGE);
@@ -707,8 +710,10 @@ void qSemSeg::doAction()
 				QElapsedTimer           clock;
 				QString                 prefix; // "Cloud 1/2: " - UI thread only
 			} live;
+
 			QTimer liveTimer(progress); // parented: destroyed with the dialog
 			liveTimer.setInterval(1000);
+
 			QObject::connect(&liveTimer, &QTimer::timeout, progress, [&live, progress]()
 			                 {
 				const qint64  secs  = live.clock.isValid() ? live.clock.elapsed() / 1000 : 0;
@@ -740,9 +745,11 @@ void qSemSeg::doAction()
 				}
 				progress->setValue(value);
 				progress->setLabelText(text); });
+
 			liveTimer.start();
 
 			s_inferenceRunning = true;
+
 			struct InferenceGuard
 			{
 				bool& flag;
@@ -756,9 +763,10 @@ void qSemSeg::doAction()
 			// bar spans ALL clouds (cloud i owns [i*span, (i+1)*span)), and a
 			// failing cloud is reported and skipped instead of aborting the rest
 			const size_t cloudCount = clouds.size();
-			const double cloudSpan  = 1000.0 / static_cast<double>(cloudCount);
-			size_t       okClouds   = 0;
-			bool         canceled   = false;
+			assert(cloudCount != 0);
+			const double cloudSpan = 1000.0 / cloudCount;
+			size_t       okClouds  = 0;
+			bool         canceled  = false;
 
 			// per-cloud failures are NOT reported at ERR level mid-run: an ERR
 			// console message pops up a MODAL QMessageBox right away
@@ -1134,7 +1142,7 @@ void qSemSeg::doAction()
 					std::vector<int> mappedLabels;
 					try
 					{
-						mappedLabels = mapClassIndicesToLabels(labels, labelMap);
+						mappedLabels = OutputMapper::MapClassIndicesToLabels(labels, *labelMap);
 					}
 					catch (const std::exception& e)
 					{
@@ -1203,12 +1211,12 @@ void qSemSeg::doAction()
 					// class names (deterministic colors; the original colors of a
 					// colored cloud are never overwritten, CC's color toggle stays
 					// available to show the palette instead of the SF)
-					if (!cloud->hasColors() && !labelMap.names.empty())
+					if (!cloud->hasColors() && !labelMap->names.empty())
 					{
 						cloud->resizeTheRGBTable(false);
 						for (unsigned i = 0; i < count; ++i)
 						{
-							cloud->setPointColor(i, paletteColor(labels[i]));
+							cloud->setPointColor(i, OutputMapper::GetPaletteColor(labels[i]));
 						}
 						dispToConsole(QStringLiteral("Colored the cloud with the per-class palette (toggle the display colors to see it)"));
 					}
@@ -1226,10 +1234,16 @@ void qSemSeg::doAction()
 					// and the first classes' colors go missing from the bar.
 					// The label SF carries no NaN values, so disabling the
 					// grey has no other effect.
-					if (ccColorScale::Shared scale = classColorScale(labelMap, spec.numClasses))
+					if (ccColorScale::Shared scale = OutputMapper::CreateClassColorScale(*labelMap, spec.numClasses))
 					{
 						sf->showNaNValuesInGrey(false);
 						sf->setColorScale(scale);
+
+						scale->setTemporary(true); // won't be saved in persistent settings so as to not clutter the Color Scale manager
+						if (m_app->getColorScalesManager())
+						{
+							m_app->getColorScalesManager()->addScale(scale);
+						}
 					}
 
 					// mark the cloud's display as dirty: refreshAll() only redraws
@@ -1259,11 +1273,11 @@ void qSemSeg::doAction()
 							{
 								continue;
 							}
-							const int datasetLabel = c < static_cast<int>(labelMap.values.size()) ? labelMap.values[c] : c;
+							const int datasetLabel = c < static_cast<int>(labelMap->values.size()) ? labelMap->values[c] : c;
 							QString   className;
-							if (c < static_cast<int>(labelMap.names.size()))
+							if (c < static_cast<int>(labelMap->names.size()))
 							{
-								className = QStringLiteral(" '%1'").arg(QString::fromStdString(labelMap.names[c]));
+								className = QStringLiteral(" '%1'").arg(QString::fromStdString(labelMap->names[c]));
 							}
 							dispToConsole(QStringLiteral("  %1%2: %3 points (%4%)")
 							                  .arg(datasetLabel)

@@ -17,23 +17,24 @@
 
 #include "OutputMapper.h"
 
+// System
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
 
-LabelMap buildLabelMap(const ModelSpec& spec, std::string* warning)
+LabelMap::Shared OutputMapper::BuildLabelMap(const ModelSpec& spec, std::string* warning)
 {
-	LabelMap labelMap;
+	LabelMap::Shared labelMap = std::make_shared<LabelMap>();
 	if (spec.labelValues.empty() || spec.labelValues.size() != static_cast<size_t>(spec.numClasses))
 	{
 		// no usable label table: keep the raw class indices (the reference
 		// pipeline falls back to identity the same way, with a warning)
-		labelMap.identity = true;
-		labelMap.values.resize(std::max<size_t>(spec.labelValues.size(), static_cast<size_t>(spec.numClasses)));
-		for (size_t i = 0; i < labelMap.values.size(); i++)
+		labelMap->identity = true;
+		labelMap->values.resize(std::max<size_t>(spec.labelValues.size(), static_cast<size_t>(spec.numClasses)));
+		for (size_t i = 0; i < labelMap->values.size(); i++)
 		{
-			labelMap.values[i] = static_cast<int>(i);
+			labelMap->values[i] = static_cast<int>(i);
 		}
 		if (warning)
 		{
@@ -41,12 +42,12 @@ LabelMap buildLabelMap(const ModelSpec& spec, std::string* warning)
 		}
 		return labelMap;
 	}
-	labelMap.values = spec.labelValues;
-	labelMap.names  = spec.labelNames;
+	labelMap->values = spec.labelValues;
+	labelMap->names  = spec.labelNames;
 	return labelMap;
 }
 
-std::vector<int> mapClassIndicesToLabels(const std::vector<int>& classIndices, const LabelMap& labelMap)
+std::vector<int> OutputMapper::MapClassIndicesToLabels(const std::vector<int>& classIndices, const LabelMap& labelMap)
 {
 	std::vector<int> labels;
 	labels.reserve(classIndices.size());
@@ -62,21 +63,21 @@ std::vector<int> mapClassIndicesToLabels(const std::vector<int>& classIndices, c
 	return labels;
 }
 
-QColor paletteQColor(int index)
+QColor OutputMapper::GetPaletteQColor(int index)
 {
 	const double hue = std::fmod(index * 0.618033988749895, 1.0);
-	return QColor::fromHsvF(hue, 0.72, 0.95);
+	return QColor::fromHsvF(static_cast<float>(hue), 0.72f, 0.95f);
 }
 
-ccColor::Rgb paletteColor(int index)
+ccColor::Rgb OutputMapper::GetPaletteColor(int index)
 {
-	const QColor color = paletteQColor(index);
+	const QColor color = GetPaletteQColor(index);
 	return ccColor::Rgb(static_cast<ColorCompType>(color.red()),
 	                    static_cast<ColorCompType>(color.green()),
 	                    static_cast<ColorCompType>(color.blue()));
 }
 
-ccColorScale::Shared classColorScale(const LabelMap& labelMap, int numClasses)
+ccColorScale::Shared OutputMapper::CreateClassColorScale(const LabelMap& labelMap, int numClasses)
 {
 	if (numClasses < 2)
 	{
@@ -95,11 +96,12 @@ ccColorScale::Shared classColorScale(const LabelMap& labelMap, int numClasses)
 		hi                     = std::max(hi, static_cast<double>(datasetLabel));
 		bands.emplace_back(static_cast<double>(datasetLabel), c);
 	}
-	if (hi - lo <= 0.0)
+
+	double range = hi - lo;
+	if (range <= 0.0)
 	{
 		return nullptr;
 	}
-	const double range = hi - lo;
 	for (auto& band : bands)
 	{
 		band.first = (band.first - lo) / range; // relative position in [0, 1]
@@ -172,14 +174,14 @@ ccColorScale::Shared classColorScale(const LabelMap& labelMap, int numClasses)
 		minGap = std::min(minGap, bands[i].first - bands[i - 1].first);
 	}
 	const double delta = std::min(0.0002, minGap / 4.0);
-	scale->insert(ccColorScaleElement(0.0, paletteQColor(bands.front().second)), false);
+	scale->insert(ccColorScaleElement(0.0, GetPaletteQColor(bands.front().second)), false);
 	for (size_t i = 0; i + 1 < bands.size(); ++i)
 	{
 		const double mid = (bands[i].first + bands[i + 1].first) / 2.0;
-		scale->insert(ccColorScaleElement(mid - delta, paletteQColor(bands[i].second)), false);
-		scale->insert(ccColorScaleElement(mid, paletteQColor(bands[i + 1].second)), false);
+		scale->insert(ccColorScaleElement(mid - delta, GetPaletteQColor(bands[i].second)), false);
+		scale->insert(ccColorScaleElement(mid, GetPaletteQColor(bands[i + 1].second)), false);
 	}
-	scale->insert(ccColorScaleElement(1.0, paletteQColor(bands.back().second)), false);
+	scale->insert(ccColorScaleElement(1.0, GetPaletteQColor(bands.back().second)), false);
 	for (const ccColorScale::Label& tick : ticks)
 	{
 		scale->customLabels().insert(tick);

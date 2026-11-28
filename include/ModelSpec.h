@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -15,15 +17,16 @@
 // #                                                                        #
 // ##########################################################################
 
-#pragma once
-
+// Qt
 #include <QString>
 #include <QStringList>
+
+// System
 #include <cstdint>
 #include <string>
 #include <vector>
 
-class OrtSession;
+struct OrtSession;
 
 //! The input/output tensor contract of an ONNX model (as read from a session)
 /** Kept independent of OrtSession so validation is testable without a live

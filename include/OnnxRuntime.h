@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -15,11 +17,10 @@
 // #                                                                        #
 // ##########################################################################
 
-#pragma once
-
 // Vendored ONNX Runtime C API (MIT license, see third_party/onnxruntime_c_api.h)
 #include "onnxruntime_c_api.h"
 
+// System
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -225,7 +226,7 @@ class OrtLibrary
 };
 
 //! ONNX model session (wraps OrtSession), with verified execution-provider fallback
-class OrtSession
+struct OrtSession
 {
   public:
 	//! Creates a session for the given model file

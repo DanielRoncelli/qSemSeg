@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -15,12 +17,11 @@
 // #                                                                        #
 // ##########################################################################
 
-#pragma once
-
 #include "ModelSpec.h"
 #include "OnnxRuntime.h"
 #include "Preprocess.h"
 
+// System
 #include <cstdint>
 #include <functional>
 #include <random>

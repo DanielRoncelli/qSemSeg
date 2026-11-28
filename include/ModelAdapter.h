@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -15,11 +17,10 @@
 // #                                                                        #
 // ##########################################################################
 
-#pragma once
-
 #include "ModelSpec.h"
 #include "SlidingWindow.h" // Patch, CloudPre, BatchBuffers
 
+// System
 #include <random>
 #include <string>
 #include <vector>

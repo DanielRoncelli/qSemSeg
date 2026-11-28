@@ -1,3 +1,5 @@
+#pragma once
+
 // ##########################################################################
 // #                                                                        #
 // #                     CLOUDCOMPARE PLUGIN: qSemSeg                       #
@@ -15,8 +17,6 @@
 // #                                                                        #
 // ##########################################################################
 
-#pragma once
-
 // ModelAdapter for SphereFormer-style fixed-shape graphs (Open3D-ML
 // SphereFormerSemSeg exports): 67 inputs per patch (feat + 5 levels of
 // SubMConv/window-attention tables + stride-2 down/inverse tables), int32
@@ -27,6 +27,7 @@
 
 #include "ModelAdapter.h"
 
+// System
 #include <array>
 #include <cstdint>
 #include <random>
